@@ -44,16 +44,18 @@ def load_model(path=MODEL_PATH):
             "If you do not have it, copy the one in the folder 'pretrained'."
         )
 
-    # model = UNet(
-    #     spatial_dims=...,
-    #     in_channels=...,
-    #     out_channels=...,
-    #     channels=(16, 32, 64, 128, 256),
-    #     strides=(2, 2, 2, 2),
-    #     num_res_units=2,
-    # )
+    model = UNet(
+        spatial_dims=2,
+        in_channels=1,
+        out_channels=2,
+        channels=(16, 32, 64, 128, 256),
+        strides=(2, 2, 2, 2),
+        num_res_units=2,
+    )
 
     # your code here (points 3 and 4)
+    model.load_state_dict(torch.load(path, map_location="cpu"))
+    model.eval()
 
     return model
 
@@ -71,7 +73,13 @@ def load_model(path=MODEL_PATH):
 #
 # Check: uv run python model.py   prints "STEP 2 ok".
 
-inference_transforms = None   # replace None with Compose([...])
+inference_transforms = Compose([
+    LoadImage(image_only=True),
+    EnsureChannelFirst(),
+    ScaleIntensityRange(a_min=-1000, a_max=400, b_min=0.0, b_max=1.0, clip=True),
+    Resize(spatial_size=(IMG_SIZE, IMG_SIZE), mode="bilinear"),
+])
+
 
 
 # ----------------------------------------------------------
@@ -91,11 +99,13 @@ inference_transforms = None   # replace None with Compose([...])
 # Check: uv run python model.py   prints "STEP 3 ok", a lung area of about 360 cm² and a Dice above 0.9.
 
 def segment(model, image_path):
-    """Predict the lung mask of a CT slice. Returns (image, pred), two arrays of shape (256, 256)."""
-    # your code here
-    pass
-
-
+    image = inference_transforms(image_path)          # shape (1, 256, 256)
+    batch = image[None]                # shape (1, 1, 256, 256)
+    model.eval()
+    with torch.no_grad():
+        outputs = model(batch)
+    pred = outputs.argmax(dim=1)[0]             # shape (256, 256)
+    return image[0].numpy(), pred.numpy()
 # ----------------------------------------------------------
 # Already written: you do not need to change it
 # ----------------------------------------------------------
