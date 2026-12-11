@@ -1,0 +1,31 @@
+[project]
+name = "lung-app"
+version = "1.0.0"
+description = "Lung segmentation of a CT slice: a Streamlit app around a MONAI U-Net"
+requires-python = "==3.12.*"
+dependencies = [
+    "monai==1.6.2",
+    "nibabel>=5",
+    "numpy>=1.26",
+    "streamlit>=1.50",
+    "torch==2.9.1",
+]
+
+# PyTorch without CUDA on Linux and Windows: about 200 MB instead of a few GB.
+# On macOS the normal PyTorch already has no CUDA.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+# The computers we support. Intel Macs are missing: recent PyTorch has no version for them.
+[tool.uv]
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
